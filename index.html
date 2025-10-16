@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mythos Atlas — Folklore & Mythic Fantasy, Made Easy</title>
+  <meta name="description" content="Explore folklore, creatures, pantheons, artifacts, and legends in a delightful, easy-to-learn format. Interactive bestiary, timelines, quiz, and more." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    /* Root Theme */
+    :root {
+      --bg: #0b0c13;
+      --bg-soft: #11131e;
+      --panel: rgba(255,255,255,0.07);
+      --panel-strong: rgba(255,255,255,0.12);
+      --text: #e7ecff;
+      --muted: #aab3d1;
+      --accent: #a78bfa; /* amethyst */
+      --accent-2: #34d399; /* jade */
+      --warn: #f59e0b; /* amber */
+      --ring: rgba(167,139,250,.35);
+    }
+    /* Refined Day Theme (warmer paper feel, higher contrast, gentle shadows) */
+    [data-theme="day"]{
+      --bg: #f7f5f2;
+      --bg-soft: #ffffff;
+      --panel: rgba(20,20,30,0.06);
+      --panel-strong: rgba(20,20,30,0.12);
+      --text: #1c1f2b;
+      --muted: #505569;
+      --accent: #7c3aed;
+      --accent-2: #0ea5e9;
+      --warn: #b45309;
+      --ring: rgba(124,58,237,.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; background:
+        radial-gradient(1200px 800px at 70% -10%, #1a1b29 0%, var(--bg) 60%);
+      color: var(--text); font-family: 'Outfit', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji';
+      line-height: 1.5; overflow-x: hidden;
+    }
+    [data-theme="day"] body, [data-theme="day"] {
+      background: radial-gradient(1200px 800px at 70% -10%, #ffffff 0%, var(--bg) 60%);
+    }
+
+    h1,h2,h3 { font-family: 'Marcellus', Georgia, 'Times New Roman', serif; letter-spacing: .3px; }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1200px, 94vw); margin: 0 auto; }
+
+    /* Starfield canvas */
+    #sky { position: fixed; inset: 0; z-index: -2; background: transparent; }
+    .glow { position: fixed; inset: -10vmax; pointer-events: none; z-index: -1; filter: blur(120px); opacity: .35; background:
+      radial-gradient(40vmax 40vmax at 15% 20%, #6d28d9 0%, transparent 60%),
+      radial-gradient(30vmax 30vmax at 85% 10%, #22c55e 0%, transparent 60%),
+      radial-gradient(30vmax 30vmax at 70% 80%, #0ea5e9 0%, transparent 60%);
+    }
+
+    /* Nav */
+    .nav { position: sticky; top: 0; z-index: 50; backdrop-filter: blur(10px) saturate(140%); background: linear-gradient(180deg, var(--panel-strong), transparent); border-bottom: 1px solid rgba(255,255,255,.1); }
+    .nav-inner { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 12px 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .5px; }
+    .brand svg { width: 28px; height: 28px; }
+    .nav-links { display: none; gap: 16px; justify-content: center; }
+    .nav-actions { display: flex; justify-content: end; gap: 10px; align-items: center; }
+    .btn { display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border-radius:14px; background: var(--panel); border:1px solid rgba(255,255,255,.12); color: var(--text); cursor:pointer; transition:.2s transform, .2s background, .2s box-shadow; }
+    .btn:hover { transform: translateY(-1px); background: var(--panel-strong); box-shadow: 0 8px 22px rgba(0,0,0,.16); }
+    .btn-cta { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none; color: white; box-shadow: 0 8px 20px rgba(90, 30, 200, .25); }
+    .icon { width: 18px; height: 18px; }
+    .search { display: none; }
+    .search input { width: 100%; padding: 10px 14px 10px 38px; border-radius: 12px; border:1px solid rgba(255,255,255,.12); background: var(--panel); color: var(--text); outline: none; }
+    .search svg { position:absolute; left: 12px; top: 50%; transform: translateY(-50%); }
+
+    /* Hero */
+    .hero { padding: clamp(48px, 8vw, 96px) 0 32px; text-align:center; }
+    .title { font-size: clamp(32px, 5vw, 64px); margin: 0 0 12px; }
+    .subtitle { font-size: clamp(16px, 2.4vw, 22px); color: var(--muted); margin-bottom: 20px; }
+    .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .statbar { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 22px; }
+    .stat { background: var(--panel); border:1px solid rgba(255,255,255,.12); padding: 12px 16px; border-radius: 14px; }
+
+    /* Quick tiles */
+    .tiles { margin: 32px 0 8px; display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .tile { position:relative; padding: 18px 16px; border-radius: 18px; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04)); border:1px solid rgba(255,255,255,.12); overflow:hidden; cursor:pointer; transition:.25s transform, .25s box-shadow; }
+    .tile:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,.28); }
+    .tile h3 { margin: 6px 0 4px; }
+    .tag { display:inline-block; font-size: 12px; opacity:.9; padding: 4px 10px; border-radius: 999px; background: rgba(52,211,153,.12); border: 1px solid rgba(52,211,153,.35); }
+
+    /* Sections */
+    section { scroll-margin-top: 90px; }
+    .section { padding: 24px 0 18px; }
+    .section h2 { font-size: clamp(22px, 3.6vw, 34px); margin: 6px 0 10px; }
+    .section p.lead { color: var(--muted); margin-top: 0; }
+
+    /* Bestiary */
+    .controls { display:flex; gap:8px; flex-wrap:wrap; margin: 10px 0 14px; }
+    .pill { padding: 8px 12px; border-radius: 999px; background: var(--panel); border:1px solid rgba(255,255,255,.12); cursor:pointer; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card { position:relative; background: var(--bg-soft); border:1px solid rgba(255,255,255,.12); border-radius: 18px; overflow:hidden; cursor: pointer; }
+    .card .media { height: 150px; background: linear-gradient(135deg, rgba(167,139,250,.24), rgba(14,165,233,.24)); display:flex; align-items:center; justify-content:center; }
+    .card .media svg { width: 72px; height:72px; opacity:.9; }
+    .card .body { padding: 14px; }
+    .meta { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .heart { position:absolute; right: 10px; top: 10px; width: 34px; height: 34px; display:grid; place-items:center; border-radius: 999px; background: var(--panel); border:1px solid rgba(255,255,255,.12); cursor:pointer; }
+    .heart[aria-pressed="true"] .hfill { opacity:1; }
+    .hfill { opacity:0; transition: .2s opacity; }
+
+    /* Deck */
+    .deck { margin-top: 8px; background: var(--panel); border:1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 12px; }
+    .deck h3 { margin: 6px 0 8px; }
+    .deck .deck-row { display:flex; flex-wrap: wrap; gap: 10px; }
+    .chip { padding: 8px 10px; border-radius: 999px; background: var(--bg-soft); border:1px solid rgba(255,255,255,.12); display:inline-flex; align-items:center; gap: 8px; }
+    .chip button { background:none; border:none; color: var(--muted); cursor:pointer; }
+
+    /* Pantheons ribbon becomes wrapping grid (no horizontal scroll) */
+    .ribbon { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .ribbon .p-card { padding: 14px; border-radius: 16px; border:1px solid rgba(255,255,255,.12); background: var(--panel); }
+
+    /* Vertical Timeline (no horizontal scroll) */
+    .v-timeline { position:relative; margin-top: 12px; }
+    .v-timeline::before { content:""; position:absolute; left: 14px; top: 0; bottom: 0; width: 2px; background: var(--ring); }
+    .vt { position:relative; margin-left: 36px; background: var(--panel); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 12px; }
+    .vt + .vt { margin-top: 12px; }
+    .vt::before { content:""; position:absolute; left: -25px; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--ring); }
+
+    /* Artifact Grid — richer content */
+    .a-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .a-card { background: var(--bg-soft); border:1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 12px; }
+    .a-card h4 { margin: 4px 0 6px; }
+    .a-card small { opacity:.8; }
+
+    /* Modal */
+    .modal { position: fixed; inset: 0; display:none; place-items: center; background: rgba(0,0,0,.45); z-index: 60; }
+    .dialog { width: min(640px, 92vw); background: var(--bg-soft); border:1px solid rgba(255,255,255,.12); border-radius: 18px; overflow:hidden; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+    .dialog header, .dialog footer { padding: 12px 14px; background: var(--panel); border-bottom: 1px solid rgba(255,255,255,.12); }
+    .dialog footer { border-top: 1px solid rgba(255,255,255,.12); border-bottom: none; }
+    .dialog .content { padding: 14px; }
+
+    /* Footer */
+    footer { padding: 28px 0 48px; color: var(--muted); }
+
+    /* Utilities */
+    .sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); border:0; }
+    .row { display:flex; gap: 10px; align-items:center; flex-wrap: wrap; }
+    .right { margin-left:auto; }
+    .center { text-align:center; }
+
+    /* Responsive tweaks */
+    @media (min-width: 880px){
+      .nav-links { display:flex; }
+      .search { display:block; position:relative; }
+      .nav-inner { grid-template-columns: 1fr 1fr 1fr; }
+    }
+
+    /* Motion safety */
+    @media (prefers-reduced-motion: reduce){
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="glow" aria-hidden="true"></div>
+
+  <header class="nav" role="banner">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="Mythos Atlas home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="icon" aria-hidden="true"><path d="M12 2l3.2 6.8L22 10l-5.2 4.6L18 22l-6-3.4L6 22l1.2-7.4L2 10l6.8-1.2L12 2z"/></svg>
+        <span>Mythos Atlas</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#bestiary">Creatures</a>
+        <a href="#deck">My Deck</a>
+        <a href="#pantheons">Pantheons</a>
+        <a href="#timeline">Legends</a>
+        <a href="#artifacts">Artifacts</a>
+        <a href="#quiz">Quiz</a>
+      </nav>
+      <div class="nav-actions">
+        <div class="search" role="search">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-3.6-3.6"/></svg>
+          <label class="sr" for="q">Search creatures</label>
+          <input id="q" placeholder="Search creatures, regions, traits…" autocomplete="off" />
+        </div>
+        <button id="theme" class="btn" aria-pressed="false" title="Toggle day/night">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 010-18z"/></svg>
+          <span class="hide-sm">Theme</span>
+        </button>
+        <a href="#bestiary" class="btn btn-cta">Start Exploring</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero container" aria-labelledby="title">
+      <h1 id="title" class="title">Folklore & Mythic Fantasy — the easy, extraordinary way</h1>
+      <p class="subtitle">Browse a friendly bestiary, skim pantheons, scroll a legends timeline, peek into artifacts, and test yourself with a playful quiz. Gorgeous, simple, memorable.</p>
+      <div class="cta">
+        <a href="#bestiary" class="btn">Creatures</a>
+        <a href="#pantheons" class="btn">Pantheons</a>
+        <a href="#timeline" class="btn">Legends</a>
+        <a href="#quiz" class="btn btn-cta">Take the Quiz</a>
+      </div>
+      <div class="statbar">
+        <div class="stat">✨ Bite‑size facts designed for quick learning</div>
+        <div class="stat">🎴 Flip cards + favorites you can save</div>
+        <div class="stat">🧭 Learn Mode: simple ↔ deeper</div>
+      </div>
+      <div class="tiles" aria-label="Quick sections">
+        <div class="tile" onclick="document.getElementById('bestiary').scrollIntoView({behavior:'smooth'})">
+          <span class="tag">Bestiary</span>
+          <h3>Creatures at a glance</h3>
+          <p class="muted">Dragons, kitsune, selkies, djinn, thunderbirds…</p>
+        </div>
+        <div class="tile" onclick="document.getElementById('pantheons').scrollIntoView({behavior:'smooth'})">
+          <span class="tag">Pantheons</span>
+          <h3>Quick pantheon notes</h3>
+          <p>Major deities, domains, symbols — skim fast.</p>
+        </div>
+        <div class="tile" onclick="document.getElementById('artifacts').scrollIntoView({behavior:'smooth'})">
+          <span class="tag">Artifacts</span>
+          <h3>Relics & curiosities</h3>
+          <p>Legendary items with short, clear captions.</p>
+        </div>
+        <div class="tile" onclick="document.getElementById('timeline').scrollIntoView({behavior:'smooth'})">
+          <span class="tag">Legends</span>
+          <h3>Vertical timeline</h3>
+          <p>Moments and motifs across eras.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bestiary -->
+    <section id="bestiary" class="section container" aria-labelledby="bestiary-title">
+      <h2 id="bestiary-title">Friendly Bestiary</h2>
+      <p class="lead">Filter by region or trait, search by name, tap ❤ to save favorites (stored on your device). Click a card to open details.</p>
+      <div class="controls" role="group" aria-label="Filters">
+        <button class="pill" data-filter="all">All</button>
+        <button class="pill" data-filter="East Asia">East Asia</button>
+        <button class="pill" data-filter="Europe">Europe</button>
+        <button class="pill" data-filter="Africa">Africa</button>
+        <button class="pill" data-filter="Americas">Americas</button>
+        <button class="pill" data-filter="Middle East">Middle East</button>
+        <button class="pill" id="toggleDepth">Learn Mode: <strong>Simple</strong></button>
+      </div>
+      <div class="grid" id="cards" aria-live="polite"></div>
+    </section>
+
+    <!-- Deck -->
+    <section id="deck" class="section container" aria-labelledby="deck-title">
+      <h2 id="deck-title">My Deck</h2>
+      <p class="lead">Your saved creatures live here. Drag to reorder (desktop), click to view, or remove from your deck.</p>
+      <div class="deck">
+        <h3>Saved Cards</h3>
+        <div class="deck-row" id="deckRow"></div>
+      </div>
+    </section>
+
+    <!-- Pantheons -->
+    <section id="pantheons" class="section container" aria-labelledby="pantheon-title">
+      <h2 id="pantheon-title">Pantheons — lightning notes</h2>
+      <p class="lead">Skim core domains and symbols at a glance.</p>
+      <div class="ribbon" id="ribbon"></div>
+    </section>
+
+    <!-- Timeline (vertical) -->
+    <section id="timeline" class="section container" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">Legends Timeline</h2>
+      <p class="lead">A playful, non‑exhaustive vertical flow of motifs and stories.</p>
+      <div class="v-timeline" id="vTimeline"></div>
+    </section>
+
+    <!-- Artifacts (richer) -->
+    <section id="artifacts" class="section container" aria-labelledby="artifact-title">
+      <h2 id="artifact-title">Artifact Lab — quick peeks</h2>
+      <p class="lead">Short captions with a little depth. Click to expand.</p>
+      <div class="a-grid" id="artifactGrid"></div>
+    </section>
+
+    <!-- Quiz -->
+    <section id="quiz" class="section container" aria-labelledby="quiz-title">
+      <h2 id="quiz-title">Quick Quiz — test your lore</h2>
+      <div class="quiz">
+        <div class="q">
+          <p><strong>1.</strong> A <em>selkie</em> is best known for…</p>
+          <label class="choice"><input type="radio" name="q1" value="a"/> Breathing fire from mountain caves</label>
+          <label class="choice"><input type="radio" name="q1" value="b"/> Shifting between seal and human forms</label>
+          <label class="choice"><input type="radio" name="q1" value="c"/> Guarding bridges as a stone giant</label>
+        </div>
+        <div class="q">
+          <p><strong>2.</strong> In many tales, a <em>trickster</em> teaches by…</p>
+          <label class="choice"><input type="radio" name="q2" value="a"/> Strict rules and punishments</label>
+          <label class="choice"><input type="radio" name="q2" value="b"/> Mischief, wordplay, and surprising outcomes</label>
+          <label class="choice"><input type="radio" name="q2" value="c"/> Silent meditation on mountaintops</label>
+        </div>
+        <div class="q">
+          <p><strong>3.</strong> A <em>world tree</em> often represents…</p>
+          <label class="choice"><input type="radio" name="q3" value="a"/> A single village’s harvest schedule</label>
+          <label class="choice"><input type="radio" name="q3" value="b"/> The link between realms of sky, earth, and below</label>
+          <label class="choice"><input type="radio" name="q3" value="c"/> A weapon forged by lightning</label>
+        </div>
+        <button class="btn btn-cta" id="grade">Check answers</button>
+        <div class="result" id="result" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Card Modal -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <div class="dialog">
+      <header class="row">
+        <h3 id="m-title" style="margin:0">Card</h3>
+        <button id="m-close" class="btn right">Close</button>
+      </header>
+      <div class="content" id="m-content"></div>
+      <footer class="row">
+        <button id="m-fav" class="btn">❤ Add to Deck</button>
+        <button id="m-remove" class="btn">Remove from Deck</button>
+        <div class="right"></div>
+      </footer>
+    </div>
+  </div>
+
+  <footer class="container center">
+    <p>Built with care for learners and dreamers. Favorites save to your device — no account needed. <span aria-hidden="true">🗺️✨</span></p>
+  </footer>
+
+  <script>
+    /* ===== Tiny data (non-exhaustive, neutral, learner-friendly) ===== */
+    const CREATURES = [
+      { name: 'Dragon', region: 'Europe', traits:['guardian','flying'], simple:'Powerful, winged creature; often guards treasure.', deep:'In many European tales, dragons test courage; some breathe fire, others represent greed or chaos.' },
+      { name: 'Kitsune', region: 'East Asia', traits:['shapeshifter','trickster'], simple:'Fox spirit known for clever tricks and shapeshifting.', deep:'Stories describe kitsune gaining extra tails with wisdom; a classic trickster who can also be a wise guide.' },
+      { name: 'Selkie', region: 'Europe', traits:['shapeshifter','sea'], simple:'Seal-folk who can shed their skins to become human.', deep:'Coastal tales explore love, freedom, and the pull of the sea; the seal-skin is key to their change.' },
+      { name: 'Djinn', region: 'Middle East', traits:['spirit','elemental'], simple:'Beings of smokeless fire with free will and varied temperaments.', deep:'Stories range from helpful companions to formidable foes; wishes and misworded bargains abound.' },
+      { name: 'Thunderbird', region: 'Americas', traits:['sky','storm'], simple:'Mighty sky being linked with thunder and storms.', deep:'Accounts tell of wingbeats that bring thunder; a symbol of strength and protection in many narratives.' },
+      { name: 'Baba Yaga', region: 'Europe', traits:['witch','forest'], simple:'Forest figure with a hut on chicken legs; tests heroes.', deep:'Ambiguous helper-or-challenger; flights in a mortar and pestle, offering hard lessons to seekers.' },
+      { name: 'Anansi', region: 'Africa', traits:['trickster','storyteller'], simple:'Spider trickster who carries and trades stories.', deep:'Famous for clever swaps and turns of phrase that outsmart stronger rivals; a teacher through humor.' },
+      { name: 'Qilin', region: 'East Asia', traits:['benevolent','omen'], simple:'Hoofed chimera linked with good omens and wisdom.', deep:'Appears during the reign of wise rulers; gentle and auspicious, more symbol than threat.' },
+      { name: 'Chupacabra', region: 'Americas', traits:['mysterious','night'], simple:'Modern cryptid often tied to livestock folklore.', deep:'Descriptions vary widely; a reminder that folklore keeps growing in the present day.' }
+    ];
+
+    const PANTHEONS = [
+      { name:'Greek', focus:'sky • sea • underworld', symbol:'⚡ trident ⚖', note:'Domained deities; many hero cycles.' },
+      { name:'Norse', focus:'fate • craft • courage', symbol:'🪓 ravens 🌩', note:'World tree at the center; sagas and runes.' },
+      { name:'Egyptian', focus:'sun • passage • rebirth', symbol:'☀ scarab 🪶', note:'Life, death, and balance intertwine.' },
+      { name:'Yorùbá', focus:'orisha • river • forge', symbol:'🌊 🔥 🌿', note:'Deities with natural forces and virtues.' },
+      { name:'Hindu', focus:'creation • preservation • transformation', symbol:'🕉 lotus 🔱', note:'Epics explore duty, devotion, and change.' },
+      { name:'Mesopotamian', focus:'city • storm • wisdom', symbol:'🏛️ 🌩 📜', note:'Ancient urban gods, flood and kingship tales.' }
+    ];
+
+    const TIMELINE = [
+      { era:'Ancient', title:'Heroic Quests', note:'Journeys that teach courage and humility.' },
+      { era:'Classical', title:'Trickster Tales', note:'Wisdom wrapped in laughter and mischief.' },
+      { era:'Medieval', title:'Dragon Keepers', note:'Treasure, trials, and clever negotiations.' },
+      { era:'Early Modern', title:'Voyage Wonders', note:'Maps meet myths; horizons expand.' },
+      { era:'Contemporary', title:'Living Folklore', note:'Urban legends, new creatures, and retellings.' }
+    ];
+
+    const ARTIFACTS = [
+      { name:'Mirror of Seeing', tag:'truth • self‑knowledge', blurb:'Reflects what words conceal; reveals disguises or distant scenes in tales.', more:'Mirrors test a hero’s resolve and can punish deception by showing one’s true form.' },
+      { name:'World Tree', tag:'axis • realms', blurb:'Links sky, earth, underworld; shelters creatures and treasures.', more:'Often marks the mythic center. Its roots and branches host serpents, eagles, or squirrels in various stories.' },
+      { name:'Flying Carpet', tag:'journey • wind', blurb:'Carries travelers over danger and doubt.', more:'Riders rely on wit and careful phrasing when magic obeys exact words.' },
+      { name:'Phoenix Ash', tag:'rebirth • cycle', blurb:'Sacred ash left after a phoenix burns and rises anew.', more:'Emblem of renewal; sometimes brewed into elixirs of second chances (metaphorically!).' },
+      { name:'Trickster’s Mask', tag:'mischief • lessons', blurb:'A mask used to play with expectations.', more:'When worn, stories bend. The lesson lands through laughter or surprise.' }
+    ];
+
+    /* ===== Starfield ===== */
+    const sky = document.getElementById('sky');
+    const ctx = sky.getContext('2d');
+    let stars = [];
+    function resize(){ sky.width = innerWidth; sky.height = innerHeight; stars = Array.from({length: Math.min(260, Math.floor(innerWidth/5))}, () => ({ x: Math.random()*sky.width, y: Math.random()*sky.height, r: Math.random()*1.2+0.2, s: Math.random()*0.8+0.2 })); }
+    function draw(){ ctx.clearRect(0,0,sky.width,sky.height); for (const st of stars){ ctx.globalAlpha = .6 + Math.sin((performance.now()/800)*st.s)/3; ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI*2); ctx.fillStyle = '#ffffff'; ctx.fill(); } requestAnimationFrame(draw); }
+    addEventListener('resize', resize); resize(); draw();
+
+    /* ===== Theme toggle (refined light) ===== */
+    const themeBtn = document.getElementById('theme');
+    const storedTheme = localStorage.getItem('mythos-theme');
+    if(storedTheme==='day') document.documentElement.setAttribute('data-theme','day');
+    themeBtn.addEventListener('click', ()=>{
+      const day = document.documentElement.getAttribute('data-theme')==='day';
+      document.documentElement.setAttribute('data-theme', day?'' : 'day');
+      localStorage.setItem('mythos-theme', day?'' : 'day');
+      themeBtn.setAttribute('aria-pressed', day? 'false':'true');
+    });
+
+    /* ===== Icons ===== */
+    function heartSvg(){ return `
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M12 21s-7-4.6-9-8.6C1.5 9.1 3.4 6 6.6 6c2 0 3.1 1.1 3.9 2.2C11.4 7 12.5 6 14.5 6 17.7 6 19.6 9.1 21 12.4 19 16.4 12 21 12 21z"/>
+        <path class="hfill" d="M12 20.2c1.8-1.2 5.9-4.1 7.8-7.5C18.8 9.2 17.3 7.5 14.5 7.5c-1.3 0-2 .5-2.5 1.6-.5-1.1-1.2-1.6-2.5-1.6-2.8 0-4.3 1.7-5.3 5.2 1.9 3.4 6 6.3 7.8 7.5z" fill="currentColor"/>
+      </svg>`; }
+    function iconFor(name){
+      const map = {
+        'Dragon': '<path d="M3 14c2-4 7-7 10-7 2 0 5 2 5 4s-2 4-4 4h-2l1 3-3 1-1-3-3 1 1-3H4"/>',
+        'Kitsune': '<path d="M4 15c2-5 6-9 8-10 2 1 6 5 8 10-3-2-6-2-8-1-2-1-5-1-8 1z"/><path d="M8 12a2 2 0 104 0M14 12a2 2 0 104 0"/>',
+        'Selkie': '<path d="M3 16c2-2 5-3 9-3s7 1 9 3c-2 3-6 4-9 4s-7-1-9-4z"/><path d="M8 13c1-2 2-3 4-3s3 1 4 3"/>',
+        'Djinn': '<path d="M7 10c0-3 2-5 5-5s5 2 5 5-2 4-5 6-3 3-3 5"/><path d="M9 21h6"/>',
+        'Thunderbird': '<path d="M3 9h18l-6 4v6h-6v-6L3 9z"/>',
+        'Baba Yaga': '<path d="M5 14l7-8 7 8-3 1-1 5h-6l-1-5-3-1z"/>',
+        'Anansi': '<path d="M12 8a3 3 0 110 6 3 3 0 010-6z"/><path d="M12 5v3M12 14v5M5 12h3M16 12h3M7 8l2 2M15 8l-2 2M9 14l-2 2M15 14l2 2"/>',
+        'Qilin': '<path d="M4 15c2-3 4-5 7-5 2 0 5 1 7 5-3 1-5 2-7 2s-4-1-7-2z"/><path d="M8 10l1-3M16 10l-1-3"/>',
+        'Chupacabra': '<path d="M4 14l3-4 3 2 3-4 3 2 4 4-4 2-3-1-3 1-3-1-3 1z"/>'
+      };
+      const p = map[name] || '<circle cx="12" cy="12" r="6"/>';
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${p}</svg>`;
+    }
+
+    /* ===== Bestiary render ===== */
+    const cards = document.getElementById('cards');
+    const search = document.getElementById('q');
+    const pills = [...document.querySelectorAll('.pill[data-filter]')];
+    const toggleDepth = document.getElementById('toggleDepth');
+    const deckRow = document.getElementById('deckRow');
+    const modal = document.getElementById('modal');
+    const mTitle = document.getElementById('m-title');
+    const mContent = document.getElementById('m-content');
+    const mClose = document.getElementById('m-close');
+    const mFav = document.getElementById('m-fav');
+    const mRemove = document.getElementById('m-remove');
+    let modalCreature = null;
+
+    let showDeep = false; let region = 'all'; let query = '';
+
+    function getFavs(){ return new Set(JSON.parse(localStorage.getItem('mythos-favs')||'[]')); }
+    function setFavs(set){ localStorage.setItem('mythos-favs', JSON.stringify([...set])); }
+
+    function openModal(creature){
+      modalCreature = creature;
+      mTitle.textContent = creature.name;
+      mContent.innerHTML = `
+        <div class="row" style="align-items:flex-start">
+          <div class="card" style="flex:1; min-width:240px">
+            <div class="media">${iconFor(creature.name)}</div>
+            <div class="body">
+              <small style="opacity:.8">${creature.region} • ${creature.traits.join(' • ')}</small>
+              <p style="margin:.4rem 0 .2rem">${creature.simple}</p>
+              <details style="margin-top:8px"><summary><strong>Deeper lore</strong></summary><p style="margin:.4rem 0 0">${creature.deep}</p></details>
+            </div>
+          </div>
+        </div>`;
+      const favs = getFavs();
+      mFav.style.display = favs.has(creature.name) ? 'none' : 'inline-flex';
+      mRemove.style.display = favs.has(creature.name) ? 'inline-flex' : 'none';
+      modal.style.display = 'grid';
+    }
+    function closeModal(){ modal.style.display = 'none'; modalCreature = null; }
+    mClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) closeModal(); });
+
+    function render(){
+      const favs = getFavs();
+      const list = CREATURES.filter(c => (region==='all' || c.region===region) && (c.name.toLowerCase().includes(query)||c.traits.join(' ').includes(query)));
+      cards.innerHTML = list.map(c => `
+        <article class="card" data-name="${c.name}" data-region="${c.region}">
+          <button class="heart" aria-pressed="${favs.has(c.name)}" data-heart="${c.name}" title="Toggle favorite">${heartSvg()}</button>
+          <div class="media">${iconFor(c.name)}</div>
+          <div class="body">
+            <h3>${c.name}</h3>
+            <small style="opacity:.8">${c.region} • ${c.traits.join(' • ')}</small>
+            <p style="margin:.4rem 0 .2rem">${showDeep? c.deep : c.simple}</p>
+            <div class="meta">
+              <span class="tag">${showDeep? 'Deeper' : 'Simple'}</span>
+            </div>
+          </div>
+        </article>
+      `).join('');
+      // hearts
+      cards.querySelectorAll('[data-heart]').forEach(btn=> btn.addEventListener('click', (e)=>{
+        e.stopPropagation();
+        const id = e.currentTarget.getAttribute('data-heart');
+        const set = getFavs(); set.has(id) ? set.delete(id) : set.add(id); setFavs(set); render(); renderDeck();
+      }));
+      // click to open modal
+      cards.querySelectorAll('.card').forEach(el=> el.addEventListener('click', ()=>{
+        const name = el.getAttribute('data-name');
+        const c = CREATURES.find(x=> x.name===name); if(c) openModal(c);
+      }));
+    }
+
+    // Deck rendering and simple drag reorder (desktop)
+    function renderDeck(){
+      const favs = [...getFavs()];
+      deckRow.innerHTML = favs.length? '' : '<p class="muted" style="opacity:.8;margin:0">No saved cards yet. Tap ❤ on a creature.</p>';
+      for(const name of favs){
+        const chip = document.createElement('div');
+        chip.className = 'chip';
+        chip.setAttribute('draggable','true');
+        chip.innerHTML = `<strong>${name}</strong> <button title="Remove" data-remove="${name}">✕</button>`;
+        chip.addEventListener('click', (e)=>{
+          if(e.target.tagName.toLowerCase()==='button') return;
+          const c = CREATURES.find(x=> x.name===name); if(c) openModal(c);
+        });
+        chip.addEventListener('dragstart', (e)=>{ e.dataTransfer.setData('text/plain', name); e.dropEffect = 'move'; });
+        deckRow.appendChild(chip);
+      }
+      deckRow.addEventListener('dragover', (e)=>{ e.preventDefault(); });
+      deckRow.addEventListener('drop', (e)=>{
+        e.preventDefault();
+        const name = e.dataTransfer.getData('text/plain');
+        const favs = [...getFavs()].filter(n=> n!==name);
+        // insert before element under pointer if any
+        const targetChip = [...deckRow.children].find(el=> el.getBoundingClientRect && el.getBoundingClientRect().left <= e.clientX && e.clientX <= el.getBoundingClientRect().right);
+        if(targetChip){
+          const idx = [...deckRow.children].indexOf(targetChip);
+          favs.splice(idx, 0, name);
+        } else { favs.push(name); }
+        setFavs(new Set(favs)); renderDeck();
+      });
+      // remove handlers
+      deckRow.querySelectorAll('[data-remove]').forEach(btn=> btn.addEventListener('click', ()=>{
+        const id = btn.getAttribute('data-remove'); const set = getFavs(); set.delete(id); setFavs(set); render(); renderDeck();
+      }));
+    }
+
+    pills.forEach(p=> p.addEventListener('click', ()=>{ region = p.dataset.filter; render(); }));
+    search.addEventListener('input', ()=>{ query = search.value.trim().toLowerCase(); render(); });
+    toggleDepth.addEventListener('click', ()=>{ showDeep = !showDeep; toggleDepth.innerHTML = `Learn Mode: <strong>${showDeep? 'Deeper' : 'Simple'}</strong>`; render(); });
+
+    // Modal deck actions
+    mFav.addEventListener('click', ()=>{ if(!modalCreature) return; const set = getFavs(); set.add(modalCreature.name); setFavs(set); renderDeck(); openModal(modalCreature); });
+    mRemove.addEventListener('click', ()=>{ if(!modalCreature) return; const set = getFavs(); set.delete(modalCreature.name); setFavs(set); renderDeck(); openModal(modalCreature); });
+
+    render();
+    renderDeck();
+
+    /* ===== Pantheons ribbon (grid) ===== */
+    const ribbon = document.getElementById('ribbon');
+    ribbon.innerHTML = PANTHEONS.map(p=> `
+      <article class="p-card">
+        <h3>${p.name}</h3>
+        <p style="margin:.3rem 0 .2rem">Focus: <strong>${p.focus}</strong></p>
+        <p style="opacity:.85">Symbols: ${p.symbol}</p>
+        <p style="opacity:.8">${p.note}</p>
+      </article>
+    `).join('');
+
+    /* ===== Vertical Timeline ===== */
+    const vTimeline = document.getElementById('vTimeline');
+    vTimeline.innerHTML = TIMELINE.map(x=> `
+      <article class="vt">
+        <h4 style="margin: 0 0 6px">${x.era}</h4>
+        <p style="margin:.2rem 0"><strong>${x.title}</strong></p>
+        <p style="opacity:.85">${x.note}</p>
+      </article>
+    `).join('');
+
+    /* ===== Artifacts Grid ===== */
+    const artifactGrid = document.getElementById('artifactGrid');
+    artifactGrid.innerHTML = ARTIFACTS.map(a=> `
+      <article class="a-card">
+        <h4>${a.name}</h4>
+        <small>${a.tag}</small>
+        <p style="margin:.4rem 0 .2rem">${a.blurb}</p>
+        <details style="margin-top:8px"><summary>Read more</summary><p style="margin:.4rem 0 0">${a.more}</p></details>
+      </article>
+    `).join('');
+
+    /* ===== Quiz grading ===== */
+    const answers = { q1:'b', q2:'b', q3:'b' };
+    const gradeBtn = document.getElementById('grade');
+    const result = document.getElementById('result');
+    gradeBtn.addEventListener('click', ()=>{
+      let correct = 0; let total = 0;
+      for(const key in answers){ total++; const chosen = document.querySelector(`input[name="${key}"]:checked`); if(chosen && chosen.value===answers[key]) correct++; }
+      result.style.display = 'block';
+      const pct = Math.round((correct/total)*100);
+      result.textContent = pct===100? 'Perfect score! 🌟' : `You scored ${correct}/${total} (${pct}%).`;
+      result.style.borderColor = pct>66? 'rgba(52,211,153,.5)' : pct>33? 'rgba(245,158,11,.5)' : 'rgba(239,68,68,.5)';
+    });
+  </script>
+</body>
+</html>
